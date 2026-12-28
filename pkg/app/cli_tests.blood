@@ -87,6 +87,27 @@ test "CLI passes timezone to the job" {
     }
 }
 
+test "network limits reach the job and refuse local files" {
+    provide { std.sys.Host } {
+        let open = batch(.Markdown, cli.matches(page_spec(), ["example.test", "--dark"])?)?
+        assert open.job.allow_private && open.job.allow_file && open.job.allow_origins.is_empty()
+        let public = batch(.Markdown, cli.matches(page_spec(), ["example.test", "--block-private-networks"])?)?
+        assert !public.job.allow_private && !public.job.allow_file && public.job.allow_origins.is_empty()
+        let listed = batch(.Markdown, cli.matches(page_spec(), ["example.test", "--allow-origin", "https://EXAMPLE.test:443", "--allow-origin=http://127.0.0.1:5000/"])?)?
+        assert listed.job.allow_private && !listed.job.allow_file
+        assert listed.job.allow_origins == ["https://example.test", "http://127.0.0.1:5000"]
+        // Pages of a batch get their job over a pipe.
+        let c = net_config(Job.decode(listed.job.encode())?)?
+        assert c.allow_origins == listed.job.allow_origins && !c.allow_file
+        assert !net_config(Job.decode(public.job.encode())?)?.allow_private
+        for origin in ["example.test", "https://example.test/shop", "https://example.test/?q", "https://user@example.test", "ftp://example.test", "https://a.test,https://b.test"] {
+            let m = cli.matches(page_spec(), ["example.test", "--allow-origin", origin.clone()])?
+            let parsed: Option<Batch> = try batch(.Markdown, m)
+            assert parsed.is_none()
+        }
+    }
+}
+
 test "Chrome print-to-pdf flags translate to native PDF defaults" {
     let .Some(translated) = chrome_pdf_args(["--headless", "--no-sandbox", "--no-pdf-header-footer", "--print-to-pdf=invoice.pdf", "file:///tmp/invoice.html"])? else { assert false; return }
     assert translated == ["pdf", "-o", "invoice.pdf", "file:///tmp/invoice.html", "--print-background"]

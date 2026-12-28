@@ -35,6 +35,14 @@ test "render maps policy failures rather than returning an empty document" {
     provide { std.sys.Host, std.tasks.PoolTasks } {
         let o = render(Job { what: .Html, url: "file:///unavailable", allow_file: false })
         assert o.fail is .Blocked && o.body.is_empty()
+        // Refused before anything is dialed, the proxy included.
+        for url in ["http://localhost:65000/", "http://169.254.169.254/"] {
+            assert render(Job { what: .Html, url: url.clone(), allow_private: false }).fail is .Blocked
+            for proxy in ["http://127.0.0.1:65001", "socks5://127.0.0.1:65001", "socks5h://127.0.0.1:65001"] {
+                assert render(Job { what: .Html, url: url.clone(), proxy: proxy.clone(), allow_private: false }).fail is .Blocked
+            }
+        }
+        assert render(Job { what: .Html, url: "http://127.0.0.1:65000/", allow_origins: ["https://example.test"] }).fail is .Blocked
     }
 }
 

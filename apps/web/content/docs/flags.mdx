@@ -49,6 +49,8 @@ description: Options from the built-in help for each mode.
 | `--language <LANGUAGE>` | Accept-Language header |
 | `--proxy <PROXY>` | HTTP(S) or SOCKS5 proxy URL |
 | `--no-proxy <NO-PROXY>` | Comma-separated hosts to bypass proxy |
+| `--block-private-networks` | Refuse private, loopback and link-local addresses, and local files |
+| `--allow-origin <ALLOW-ORIGIN>` | Contact only this exact origin, and no local files: https://example.org (repeatable) |
 | `--insecure` | Skip TLS certificate verification |
 | `--no-javascript, --no-js` | Disable page scripts |
 | `--dark` | Prefer dark mode |
@@ -87,6 +89,7 @@ description: Options from the built-in help for each mode.
 | `--io-timeout <IO-TIMEOUT>` | Read, keep-alive or write deadline in ms (10000) |
 | `--token <TOKEN>` | Bearer token (prefer BLOOD_BROWSER_TOKEN or --token-file) |
 | `--token-file <TOKEN-FILE>` | Read bearer token from file |
+| `--block-private-networks` | Refuse private destinations and per-job proxies even without authentication |
 | `--allow-private-networks` | Allow private destinations even with authentication |
 | `-h, --help` | Print help |
 
