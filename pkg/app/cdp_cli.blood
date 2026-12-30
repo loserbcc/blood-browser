@@ -79,6 +79,7 @@ priv fn cdp_config(args: [str], secret: str) -> CdpConfig fails { ApiError } {
             "--allow-local-files" => files = true
             "--shared" => c.private_clients = false
             "--allow-private-networks" => private_networks = .Some(true)
+            "--block-private-networks" => private_networks = .Some(false)
             "--process-per-page" => c.process_per_page = true
             "--disable-back-forward-cache" => c.page.history_cache = false
             "--enable-back-forward-cache" => c.page.history_cache = true
@@ -124,7 +125,9 @@ priv fn cdp_config(args: [str], secret: str) -> CdpConfig fails { ApiError } {
     for b in octets(c.token) { if b < 33 || b > 126 { fail bad("the token must be printable ASCII without spaces") } }
     // Whoever needs a token may be on another machine, and has no business in the files of this one.
     c.addons = !serve && automation && !extensions_disabled && local && c.token == "" && (c.pipe || c.port == 0)
-    c.page.files = c.token == "" || files
-    c.page.private_networks = c.token == "" || private_networks == .Some(true)
+    // Asked to block, a local driver's pages get neither, as with a token.
+    let open = c.token == "" && private_networks != .Some(false)
+    c.page.files = open || files
+    c.page.private_networks = open || private_networks == .Some(true)
     c
 }
